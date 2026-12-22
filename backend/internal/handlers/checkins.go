@@ -54,6 +54,17 @@ func positiveParam(r *http.Request, name string, def, max int) (int, bool) {
 	return min(n, max), true
 }
 
+// addSearch limita filter a nombre, RUT o email que contengan search.
+func addSearch(filter bson.M, search string) {
+	if search == "" {
+		return
+	}
+	re := bson.Regex{Pattern: regexp.QuoteMeta(search), Options: "i"}
+	filter["$or"] = bson.A{
+		bson.M{"attendee.name": re}, bson.M{"attendee.rut": re}, bson.M{"attendee.email": re},
+	}
+}
+
 func (s *Server) listCheckins(w http.ResponseWriter, r *http.Request) {
 	e, filter, ok := s.eventScope(w, r)
 	if !ok {
@@ -74,12 +85,7 @@ func (s *Server) listCheckins(w http.ResponseWriter, r *http.Request) {
 		writeError(w, 400, "page y limit deben ser enteros positivos")
 		return
 	}
-	if search := q.Get("q"); search != "" {
-		re := bson.Regex{Pattern: regexp.QuoteMeta(search), Options: "i"}
-		filter["$or"] = bson.A{
-			bson.M{"attendee.name": re}, bson.M{"attendee.rut": re}, bson.M{"attendee.email": re},
-		}
-	}
+	addSearch(filter, q.Get("q"))
 
 	ctx := r.Context()
 	total, err := s.store.Checkins.CountDocuments(ctx, filter)

@@ -2,11 +2,10 @@ import { Download, Search } from "lucide-react";
 import Form from "next/form";
 import Link from "next/link";
 import { api } from "@/lib/api";
-import { formatTimestamp } from "@/lib/dates";
 import { load } from "@/lib/load";
 import type { Session } from "@/lib/types";
-import { ParticipantActions } from "./participant-actions";
-import { Alert, Badge, button, card, EmptyState, input, td, th, thead } from "./ui";
+import { AttendeesTable } from "./attendees-table";
+import { Alert, button, card, EmptyState, input } from "./ui";
 
 const PAGE_SIZE = 50;
 
@@ -126,51 +125,14 @@ export async function AttendeesPanel({
           )}
         </EmptyState>
       ) : (
-        <div className={`${card} overflow-x-auto`}>
-          <table className="w-full text-sm">
-            <caption className="sr-only">Registros de asistencia</caption>
-            <thead className={thead}>
-              <tr>
-                <th className={th}>Fecha y hora</th>
-                <th className={th}>Sesión</th>
-                <th className={th}>Nombre</th>
-                <th className={th}>RUT</th>
-                <th className={th}>Email</th>
-                <th className={th}>Dispositivo</th>
-                <th className={th}>Estado</th>
-                {canEdit && <th className={`${th} text-right!`}>Acciones</th>}
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {items.map((c) => (
-                <tr key={c.id}>
-                  <td className={`${td} whitespace-nowrap tabular-nums`}>
-                    {formatTimestamp(c.scannedAt)}
-                  </td>
-                  <td className={`${td} min-w-40`}>{c.sessionName || "—"}</td>
-                  <td className={`${td} min-w-40 font-medium text-navy`}>
-                    {c.attendee.name || c.raw}
-                  </td>
-                  <td className={`${td} whitespace-nowrap`}>{c.attendee.rut || "—"}</td>
-                  <td className={td}>{c.attendee.email || "—"}</td>
-                  <td className={td}>{c.deviceName || c.deviceId || "—"}</td>
-                  <td className={td}>
-                    {c.duplicate ? (
-                      <Badge tone="amber">Duplicado</Badge>
-                    ) : (
-                      <Badge tone="green">Válido</Badge>
-                    )}
-                  </td>
-                  {canEdit && (
-                    <td className={`${td} whitespace-nowrap`}>
-                      <ParticipantActions checkin={c} />
-                    </td>
-                  )}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <AttendeesTable
+          eventId={eventId}
+          items={items}
+          total={data.total}
+          sessionId={filters.sessionId}
+          q={filters.q}
+          canEdit={canEdit}
+        />
       )}
 
       {data && data.total > 0 && (

@@ -1,6 +1,7 @@
 import "server-only";
 import { getToken } from "./session";
 import type {
+  BulkSelection,
   CheckinInput,
   CheckinPage,
   CheckinResult,
@@ -138,6 +139,11 @@ export const api = {
     json<{ updated: number }>(`/checkins/${seg(id)}`, { method: "PUT", body: input }),
   deleteParticipant: (id: string, all: boolean) =>
     json<void>(`/checkins/${seg(id)}?all=${all}`, { method: "DELETE" }),
+  deleteParticipants: (eventId: string, selection: BulkSelection) =>
+    json<{ deleted: number }>(`/events/${seg(eventId)}/checkins/delete`, {
+      method: "POST",
+      body: selection,
+    }),
   stats: (eventId: string) => json<Stats>(`/events/${seg(eventId)}/stats`),
   exportXlsx: (eventId: string, sessionId: string) => {
     const query = sessionId ? `?${new URLSearchParams({ sessionId })}` : "";

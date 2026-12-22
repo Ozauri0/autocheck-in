@@ -75,6 +75,7 @@ func New(cfg config.Config, store *db.Store) http.Handler {
 			r.Post("/events/{id}/sessions", s.createSession)
 			r.Put("/sessions/{id}", s.updateSession)
 			r.Delete("/sessions/{id}", s.deleteSession)
+			r.Post("/events/{id}/checkins/delete", s.deleteParticipants)
 			r.Put("/checkins/{id}", s.updateParticipant)
 			r.Delete("/checkins/{id}", s.deleteParticipant)
 		})

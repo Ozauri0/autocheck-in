@@ -110,3 +110,6 @@ export interface CheckinResult {
   duplicate: boolean;
   message?: string;
 }
+
+/** Qué registros borrar en bloque: unos ids, o todos los que cumplen el filtro. */
+export type BulkSelection = { ids: string[] } | { all: true; sessionId: string; q: string };

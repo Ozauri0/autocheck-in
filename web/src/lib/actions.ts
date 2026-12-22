@@ -7,7 +7,7 @@ import { fromLocalInput } from "./dates";
 import type { FormState } from "./forms";
 import { nextPath } from "./next-path";
 import { clearToken, setSession } from "./session";
-import type { EventInput, SessionInput, UserInput } from "./types";
+import type { BulkSelection, EventInput, SessionInput, UserInput } from "./types";
 
 function text(form: FormData, key: string): string {
   const value = form.get(key);
@@ -297,6 +297,21 @@ export async function deleteParticipantAction(id: string, all: boolean): Promise
   if (forbidden) return { message: forbidden };
   try {
     await api.deleteParticipant(id, all);
+  } catch (e) {
+    return { message: await failure(e) };
+  }
+  revalidatePath("/eventos", "layout");
+  return { ok: true };
+}
+
+export async function deleteParticipantsAction(
+  eventId: string,
+  selection: BulkSelection,
+): Promise<FormState> {
+  const forbidden = await denied();
+  if (forbidden) return { message: forbidden };
+  try {
+    await api.deleteParticipants(eventId, selection);
   } catch (e) {
     return { message: await failure(e) };
   }

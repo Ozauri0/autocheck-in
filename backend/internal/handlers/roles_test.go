@@ -47,7 +47,7 @@ func TestRoles(t *testing.T) {
 		{"POST", "/events"}, {"PUT", "/events/" + ev},
 		{"PATCH", "/events/" + ev + "/active"}, {"DELETE", "/events/" + ev}, {"POST", "/events/" + ev + "/copy"},
 		{"POST", "/events/" + ev + "/sessions"}, {"PUT", "/sessions/" + se}, {"DELETE", "/sessions/" + se},
-		{"PUT", "/checkins/" + se}, {"DELETE", "/checkins/" + se},
+		{"PUT", "/checkins/" + se}, {"DELETE", "/checkins/" + se}, {"POST", "/events/" + ev + "/checkins/delete"},
 		{"GET", "/users"}, {"POST", "/users"}, {"PUT", "/users/" + id}, {"DELETE", "/users/" + id},
 	}
 	for _, route := range admin {

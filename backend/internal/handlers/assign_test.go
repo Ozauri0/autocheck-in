@@ -71,3 +71,32 @@ func TestEditAndDeleteParticipant(t *testing.T) {
 	}
 	a.do("DELETE", "/checkins/"+first, nil, 404)
 }
+
+func TestBulkDelete(t *testing.T) {
+	a := newAPI(t)
+	ev, se := a.fixture()
+	a.send(ev, se,
+		[3]string{"c1", "Ana|1|a@x.cl", "2026-11-25T12:00:00Z"},
+		[3]string{"c2", "Ana|1|a@x.cl", "2026-11-25T12:05:00Z"},
+		[3]string{"c3", "Beto|2|b@x.cl", "2026-11-25T12:06:00Z"},
+		[3]string{"c4", "Caro|3|c@x.cl", "2026-11-25T12:07:00Z"})
+	total := func() float64 {
+		return a.do("GET", "/events/"+ev+"/checkins?includeDuplicates=true", nil, 200)["total"].(float64)
+	}
+	del := "/events/" + ev + "/checkins/delete"
+	a.do("POST", del, map[string]any{}, 400)
+	a.do("POST", del, map[string]any{"ids": []string{}, "all": false}, 400)
+	valid := a.do("GET", "/events/"+ev+"/checkins?q=Ana", nil, 200)["items"].([]any)[0].(map[string]any)["id"]
+	// El válido se lleva su duplicado.
+	if out := a.do("POST", del, map[string]any{"ids": []any{valid}}, 200); out["deleted"].(float64) != 2 || total() != 2 {
+		t.Fatalf("por ids: %v", out)
+	}
+	a.do("POST", del, map[string]any{"all": true, "q": "beto"}, 200)
+	if total() != 1 {
+		t.Fatalf("por filtro quedan %v", total())
+	}
+	a.do("POST", del, map[string]any{"all": true}, 200)
+	if total() != 0 {
+		t.Fatalf("todos: quedan %v", total())
+	}
+}

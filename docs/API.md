@@ -79,6 +79,7 @@ Reenvío del mismo `clientId` es idempotente (status `exists`, no crea nada).
 ### Participantes (Bearer de un usuario `admin`)
 Un participante es la persona de un `attendeeKey` (sale del QR y no cambia al corregir datos).
 - `PUT /checkins/{id}` `{name, rut, email}` → `{updated}`. Corrige todos sus registros del evento; los escaneos posteriores heredan la corrección.
+- `POST /events/{id}/checkins/delete` `{ids:[...]}` (máx 1000) o `{all:true, sessionId?, q?}` → `{deleted}`. Borrado en bloque; cada registro válido se lleva sus duplicados.
 - `DELETE /checkins/{id}?all=` → `204`. Registro válido: borra también sus duplicados de la sesión. Duplicado: solo ese. `all=true`: a la persona de todo el evento.
 
 ### Usuarios (Bearer de un usuario `admin`)
