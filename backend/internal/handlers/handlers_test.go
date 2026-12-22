@@ -59,7 +59,7 @@ func (a *api) raw(method, path string, body any) *httptest.ResponseRecorder {
 // la base (rol vigente): se prueba en TestRoles y en el paquete auth.
 func TestDeviceAuth(t *testing.T) {
 	h := New(testCfg, nil)
-	expired, _ := auth.NewToken(testCfg.JWTSecret, "admin", time.Now().Add(-13*time.Hour))
+	expired, _ := auth.NewToken(testCfg.JWTSecret, "admin", time.Now().Add(-13*time.Hour), auth.TokenTTL)
 	tests := []struct {
 		name, key, bearer string
 		want              int

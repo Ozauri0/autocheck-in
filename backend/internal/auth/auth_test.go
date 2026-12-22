@@ -10,7 +10,7 @@ import (
 )
 
 func TestToken(t *testing.T) {
-	tok, err := NewToken("s", "abc", time.Now())
+	tok, err := NewToken("s", "abc", time.Now(), TokenTTL)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -20,7 +20,7 @@ func TestToken(t *testing.T) {
 	if _, err := ParseToken("otro", tok); err == nil {
 		t.Fatal("firma inválida aceptada")
 	}
-	old, _ := NewToken("s", "abc", time.Now().Add(-13*time.Hour))
+	old, _ := NewToken("s", "abc", time.Now().Add(-13*time.Hour), TokenTTL)
 	if _, err := ParseToken("s", old); err == nil {
 		t.Fatal("token expirado aceptado")
 	}
@@ -35,7 +35,7 @@ func TestMiddleware(t *testing.T) {
 		return map[string]string{"jefa": "admin", "ayu": "ayudante"}[id], nil
 	}
 	bearer := func(id string) string {
-		tok, _ := NewToken("s", id, time.Now())
+		tok, _ := NewToken("s", id, time.Now(), TokenTTL)
 		return "Bearer " + tok
 	}
 	admin := RequireRole("s", lookup, "admin")(ok)

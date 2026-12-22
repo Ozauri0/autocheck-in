@@ -21,7 +21,7 @@ const record = (clientId: string, extra: Partial<LocalRecord> = {}): LocalRecord
 function setup(initial: LocalRecord[]) {
   let records = initial;
   const syncer = createSyncer({
-    getConfig: () => ({ serverUrl: '10.0.0.1:8080', deviceKey: 'clave' }),
+    getConfig: () => ({ serverUrl: '10.0.0.1:8080', token: 'tk' }),
     getRecords: () => records,
     applyResults: async (results) => {
       records = records.map((r) => {
@@ -71,13 +71,13 @@ it('marca cada registro según su resultado y no reintenta los errores', async (
   expect(fetchMock).toHaveBeenCalledTimes(1);
 });
 
-it('envía URL, clave y solo los campos del contrato', async () => {
+it('envía URL, token y solo los campos del contrato', async () => {
   const fetchMock = useFetch(server(() => 'created'));
   await setup([record('a')]).syncer.syncPending();
 
   const [url, init] = fetchMock.mock.calls[0];
   expect(url).toBe('http://10.0.0.1:8080/api/v1/device/checkins');
-  expect((init.headers as Record<string, string>)['X-Device-Key']).toBe('clave');
+  expect((init.headers as Record<string, string>).Authorization).toBe('Bearer tk');
   expect(Object.keys(JSON.parse(init.body as string).checkins[0]).sort()).toEqual(
     ['clientId', 'deviceId', 'deviceName', 'eventId', 'raw', 'scannedAt', 'sessionId'],
   );
@@ -92,11 +92,11 @@ it('un error de red deja los registros pendientes', async () => {
   expect(get().every((r) => r.status === 'pending')).toBe(true);
 });
 
-it('un 401 deja pendiente e informa la clave inválida', async () => {
+it('un 401 deja pendiente e informa la sesión vencida', async () => {
   useFetch(jest.fn().mockResolvedValue(respond(401, { error: 'unauthorized' })));
   const { syncer, get } = setup([record('a')]);
 
-  expect((await syncer.syncPending()).error).toBe('Clave de dispositivo inválida');
+  expect((await syncer.syncPending()).error).toBe('La sesión venció: vuelve a iniciar sesión');
   expect(get()[0].status).toBe('pending');
 });
 

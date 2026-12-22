@@ -6,7 +6,7 @@ Base: `{API_URL}/api/v1` · JSON · fechas ISO-8601 (RFC3339, con zona). Zona de
 Errores: `{ "error": "<mensaje>" }` con status HTTP apropiado (400/401/403/404/409/500).
 
 ## Autenticación
-- **Usuarios (web)**: `POST /auth/login` → JWT HS256 (`JWT_SECRET`, exp 12h). Header `Authorization: Bearer <token>`.
+- **Usuarios (web)**: `POST /auth/login` → JWT HS256 (`JWT_SECRET`, exp 12h; 30 días con `client:"app"`, que usa la app Android). Header `Authorization: Bearer <token>`.
   Admin inicial se crea al arrancar si no existe, desde env `ADMIN_EMAIL` / `ADMIN_PASSWORD` (bcrypt), con rol `admin`.
 - **Dispositivo (app)**: header `X-Device-Key: <DEVICE_API_KEY>` (clave compartida, env del backend; se configura en Ajustes de la app).
   Los endpoints `/device/*` aceptan como alternativa `Authorization: Bearer <JWT>` de cualquier usuario (escáner web del panel, vía BFF). Basta una de las dos credenciales; sin ninguna válida → `401`.

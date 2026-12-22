@@ -12,11 +12,13 @@ import {
   styles,
 } from '../components/ui';
 import { eventsStore, refreshEvents } from '../lib/events';
+import { sessionStore } from '../lib/session';
 import { settingsStore } from '../lib/settings';
 
 export default function EventsScreen() {
   const { events, fromCache, loading, error } = eventsStore.use();
   const { serverUrl } = settingsStore.use();
+  const { session, expired } = sessionStore.use();
   const insets = useSafeAreaInsets();
 
   return (
@@ -30,6 +32,14 @@ export default function EventsScreen() {
         <View style={{ gap: 12 }}>
           <BrandHeader />
           <StatusBadge />
+          {expired && (
+            <>
+              <Text style={styles.notice}>
+                La sesión venció. Puedes seguir escaneando; para enviar, vuelve a ingresar.
+              </Text>
+              <Button title="Iniciar sesión" onPress={() => router.push('/login')} />
+            </>
+          )}
           {!serverUrl && <Text style={styles.notice}>Configura el servidor en Ajustes.</Text>}
           {fromCache && error && (
             <Text style={styles.notice}>Sin conexión – datos en caché ({error})</Text>
@@ -40,7 +50,9 @@ export default function EventsScreen() {
       }
       ListEmptyComponent={
         <Text style={styles.muted}>
-          {loading ? 'Cargando eventos…' : 'No hay eventos activos. Desliza hacia abajo para actualizar.'}
+          {loading ? 'Cargando eventos…' : session?.role === 'ayudante'
+              ? 'No tienes eventos activos asignados. Desliza hacia abajo para actualizar.'
+              : 'No hay eventos activos. Desliza hacia abajo para actualizar.'}
         </Text>
       }
       ListFooterComponent={<Credits />}

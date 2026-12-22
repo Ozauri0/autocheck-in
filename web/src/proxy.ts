@@ -8,9 +8,13 @@ const HELPER_EVENTS = /^\/(eventos(\/[a-f0-9]{24})?|api\/events\/[a-f0-9]{24}\/e
 
 export function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
-  // App Android: llega al backend por el mismo dominio. La API valida la clave del dispositivo.
+  // App Android: llega al backend por el mismo dominio. La API valida las credenciales.
   // Solo se expone lo que la app usa, nunca el resto de /api/v1.
-  if (pathname === "/api/v1/health" || pathname.startsWith("/api/v1/device/")) {
+  if (
+    pathname === "/api/v1/health" ||
+    pathname === "/api/v1/auth/login" ||
+    pathname.startsWith("/api/v1/device/")
+  ) {
     const api = process.env.API_URL ?? "http://localhost:8080";
     return NextResponse.rewrite(new URL(pathname + search, api));
   }

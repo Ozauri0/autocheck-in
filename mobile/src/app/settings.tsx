@@ -1,43 +1,43 @@
 import { useState } from 'react';
-import { Alert, ScrollView, StyleSheet, Text, TextInput, TextInputProps, View } from 'react-native';
+import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Button, colors, Credits, styles as ui } from '../components/ui';
+import { Button, Credits, Field, styles as ui } from '../components/ui';
 import { getDeviceEvents, getHealth } from '../lib/api';
 import { syncNow } from '../lib/autosync';
-import { refreshEvents } from '../lib/events';
+import { recordsStore } from '../lib/db';
+import { clearEvents, refreshEvents } from '../lib/events';
+import { sessionStore, signOut } from '../lib/session';
 import { DEFAULT_SERVER_URL, saveSettings, settingsStore } from '../lib/settings';
-
-function Field({ label, ...props }: { label: string } & TextInputProps) {
-  return (
-    <View style={{ gap: 6 }}>
-      <Text style={styles.label}>{label}</Text>
-      <TextInput
-        style={styles.input}
-        placeholderTextColor={colors.muted}
-        autoCapitalize="none"
-        autoCorrect={false}
-        accessibilityLabel={label}
-        {...props}
-      />
-    </View>
-  );
-}
 
 export default function SettingsScreen() {
   const saved = settingsStore.use();
   const insets = useSafeAreaInsets();
   const [serverUrl, setServerUrl] = useState(saved.serverUrl);
-  const [deviceKey, setDeviceKey] = useState(saved.deviceKey);
+  const { session } = sessionStore.use();
   const [deviceName, setDeviceName] = useState(saved.deviceName);
   const [camera, setCamera] = useState(saved.camera);
   const [testing, setTesting] = useState(false);
 
-  const config = () => ({ serverUrl: serverUrl.trim(), deviceKey: deviceKey.trim() });
+  const config = () => ({ serverUrl: serverUrl.trim(), token: session?.token ?? '' });
+
+  const logout = () => {
+    const pending = recordsStore.get().filter((r) => r.status === 'pending').length;
+    Alert.alert(
+      'Cerrar sesión',
+      pending
+        ? `Hay ${pending} registros sin enviar. Se conservan en el dispositivo y se enviarán con la próxima sesión.`
+        : '¿Cerrar la sesión en este dispositivo?',
+      [
+        { text: 'Cancelar', style: 'cancel' },
+        { text: 'Cerrar sesión', style: 'destructive', onPress: () => clearEvents().then(signOut) },
+      ],
+    );
+  };
 
   const save = async () => {
     try {
       await saveSettings({
-        ...config(),
+        serverUrl: serverUrl.trim(),
         deviceName: deviceName.trim() || 'Tablet',
         camera,
       });
@@ -54,9 +54,9 @@ export default function SettingsScreen() {
     setTesting(true);
     try {
       await getHealth(config());
-      // /health es público: se consulta además un endpoint que exige la clave.
+      // /health es público: se consulta además un endpoint que exige la sesión.
       await getDeviceEvents(config());
-      Alert.alert('Conexión', 'Servidor y clave correctos ✓');
+      Alert.alert('Conexión', 'Servidor y sesión correctos ✓');
     } catch (e) {
       Alert.alert('Conexión', (e as Error).message);
     } finally {
@@ -70,6 +70,12 @@ export default function SettingsScreen() {
       contentContainerStyle={[ui.content, { paddingBottom: insets.bottom + 32 }]}
       keyboardShouldPersistTaps="handled"
     >
+      {session && (
+        <Text style={ui.text}>
+          {session.name} · {session.email} (
+          {session.role === 'admin' ? 'Administrador' : 'Ayudante'})
+        </Text>
+      )}
       <Field
         label="URL del servidor"
         placeholder={DEFAULT_SERVER_URL}
@@ -78,19 +84,13 @@ export default function SettingsScreen() {
         onChangeText={setServerUrl}
       />
       <Field
-        label="Clave del dispositivo"
-        secureTextEntry
-        value={deviceKey}
-        onChangeText={setDeviceKey}
-      />
-      <Field
         label="Nombre del dispositivo"
         placeholder="Tablet Sala 1"
         autoCapitalize="sentences"
         value={deviceName}
         onChangeText={setDeviceName}
       />
-      <Text style={styles.label}>Cámara por defecto</Text>
+      <Text style={ui.label}>Cámara por defecto</Text>
       <View style={styles.row}>
         {(['front', 'back'] as const).map((value) => (
           <View key={value} style={{ flex: 1 }}>
@@ -109,6 +109,7 @@ export default function SettingsScreen() {
         onPress={test}
         disabled={testing}
       />
+      <Button title="Cerrar sesión" variant="secondary" onPress={logout} />
       <Text style={ui.muted}>ID del dispositivo: {saved.deviceId}</Text>
       <Credits />
     </ScrollView>
@@ -116,16 +117,5 @@ export default function SettingsScreen() {
 }
 
 const styles = StyleSheet.create({
-  label: { fontSize: 18, fontWeight: '700', color: colors.navy },
-  input: {
-    backgroundColor: '#fff',
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: '#c5d0de',
-    paddingHorizontal: 14,
-    minHeight: 56,
-    fontSize: 20,
-    color: colors.text,
-  },
   row: { flexDirection: 'row', gap: 12 },
 });

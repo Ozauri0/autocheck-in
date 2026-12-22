@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { Image, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Linking, Pressable, StyleSheet, Text, TextInput, TextInputProps, View } from 'react-native';
 import { networkStore, reachableStore } from '../lib/connection';
 import { recordsStore } from '../lib/db';
 
@@ -87,6 +87,22 @@ export function StatusBadge() {
 
 export const goSettings = () => router.push('/settings');
 
+export function Field({ label, ...props }: { label: string } & TextInputProps) {
+  return (
+    <View style={{ gap: 6 }}>
+      <Text style={styles.label}>{label}</Text>
+      <TextInput
+        style={styles.input}
+        placeholderTextColor={colors.muted}
+        autoCapitalize="none"
+        autoCorrect={false}
+        accessibilityLabel={label}
+        {...props}
+      />
+    </View>
+  );
+}
+
 /** Logo UCT + CINAP sobre fondo blanco. */
 export function BrandHeader() {
   return (
@@ -131,6 +147,17 @@ export function formatRange(start: string, end: string, withTime = false): strin
 
 export const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
+  label: { fontSize: 18, fontWeight: '700', color: colors.navy },
+  input: {
+    backgroundColor: '#fff',
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: '#c5d0de',
+    paddingHorizontal: 14,
+    minHeight: 56,
+    fontSize: 20,
+    color: colors.text,
+  },
   brand: {
     backgroundColor: colors.card,
     borderRadius: 12,

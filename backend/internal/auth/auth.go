@@ -16,16 +16,20 @@ import (
 	"github.com/uct/autocheckin/backend/internal/models"
 )
 
-const TokenTTL = 12 * time.Hour
+const (
+	TokenTTL = 12 * time.Hour
+	// AppTokenTTL es más largo: la tablet trabaja sin internet durante el evento.
+	AppTokenTTL = 30 * 24 * time.Hour
+)
 
 type ctxKey struct{}
 
 // NewToken firma un JWT HS256 con el id del usuario como subject.
-func NewToken(secret, userID string, now time.Time) (string, error) {
+func NewToken(secret, userID string, now time.Time, ttl time.Duration) (string, error) {
 	return jwt.NewWithClaims(jwt.SigningMethodHS256, jwt.RegisteredClaims{
 		Subject:   userID,
 		IssuedAt:  jwt.NewNumericDate(now),
-		ExpiresAt: jwt.NewNumericDate(now.Add(TokenTTL)),
+		ExpiresAt: jwt.NewNumericDate(now.Add(ttl)),
 	}).SignedString([]byte(secret))
 }
 

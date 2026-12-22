@@ -51,10 +51,11 @@ export interface LocalRecord extends CheckinPayload {
 
 export interface ServerConfig {
   serverUrl: string;
-  deviceKey: string;
+  token: string;
 }
 
-export interface Settings extends ServerConfig {
+export interface Settings {
+  serverUrl: string;
   deviceName: string;
   deviceId: string;
   camera: 'front' | 'back';

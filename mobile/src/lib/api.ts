@@ -2,6 +2,12 @@ import type { CheckinPayload, CheckinResult, EventItem, ServerConfig } from './t
 
 export const TIMEOUT_MS = 8000;
 
+let onUnauthorized: (token: string) => void = () => undefined;
+/** Avisa cuando el servidor rechaza el token (sesión vencida o usuario eliminado). */
+export const setUnauthorizedHandler = (handler: typeof onUnauthorized) => {
+  onUnauthorized = handler;
+};
+
 export class ApiError extends Error {
   constructor(
     message: string,
@@ -29,7 +35,7 @@ async function request<T>(config: ServerConfig, path: string, body?: unknown): P
     const res = await fetch(url, {
       method: body === undefined ? 'GET' : 'POST',
       headers: {
-        'X-Device-Key': config.deviceKey,
+        ...(config.token ? { Authorization: `Bearer ${config.token}` } : {}),
         ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
       },
       body: body === undefined ? undefined : JSON.stringify(body),
@@ -37,10 +43,13 @@ async function request<T>(config: ServerConfig, path: string, body?: unknown): P
     });
     if (!res.ok) {
       const data = await res.json().catch(() => null);
-      const message =
-        res.status === 401
-          ? 'Clave de dispositivo inválida'
-          : (data?.error ?? `Error del servidor (${res.status})`);
+      let message: string = data?.error ?? `Error del servidor (${res.status})`;
+      if (res.status === 401) {
+        message = config.token
+          ? 'La sesión venció: vuelve a iniciar sesión'
+          : 'Correo o contraseña incorrectos';
+        if (config.token) onUnauthorized(config.token);
+      }
       throw new ApiError(message, res.status);
     }
     return (await res.json()) as T;
@@ -53,6 +62,13 @@ async function request<T>(config: ServerConfig, path: string, body?: unknown): P
     clearTimeout(timer);
   }
 }
+
+export const login = (serverUrl: string, email: string, password: string) =>
+  request<{ token: string; admin: { email: string; name: string; role: 'admin' | 'ayudante' } }>(
+    { serverUrl, token: '' },
+    '/auth/login',
+    { email, password, client: 'app' },
+  );
 
 export const getHealth = (config: ServerConfig) => request<{ status: string }>(config, '/health');
 

@@ -22,6 +22,7 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 	var in struct {
 		Email    string `json:"email"`
 		Password string `json:"password"`
+		Client   string `json:"client"` // "app" = sesión larga
 	}
 	if !decode(w, r, &in) {
 		return
@@ -47,7 +48,11 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 		writeError(w, 401, "credenciales inválidas")
 		return
 	}
-	token, err := auth.NewToken(s.cfg.JWTSecret, u.ID.Hex(), time.Now())
+	ttl := auth.TokenTTL
+	if in.Client == "app" {
+		ttl = auth.AppTokenTTL
+	}
+	token, err := auth.NewToken(s.cfg.JWTSecret, u.ID.Hex(), time.Now(), ttl)
 	if err != nil {
 		fail(w, r, err)
 		return

@@ -27,16 +27,11 @@ bunx expo run:android --variant release
 
 `android/` e `ios/` se generan solos y no se commitean.
 
-## Configurar cada dispositivo (pantalla Ajustes)
+## Configurar cada dispositivo
 
-| Ajuste | Ejemplo |
-|---|---|
-| URL del servidor | Viene puesta: `https://cinap.christianferrer.cl` (sin `/api/v1`) |
-| Clave del dispositivo | el valor de `DEVICE_API_KEY` del backend |
-| Nombre del dispositivo | `Tablet Sala 1` |
-| Cámara por defecto | frontal |
+Al abrir la app se ingresa con el **correo y contraseña de la web**. Un ayudante solo ve sus eventos asignados. La sesión dura 30 días; si vence, se puede seguir escaneando y lo pendiente se envía al volver a ingresar.
 
-Pulsa **Probar conexión** (comprueba `/health` y la clave) y luego **Guardar**. Se permite HTTP sin cifrar para servidores en red local; en ese caso la clave viaja en texto claro, así que usa una red de confianza o HTTPS.
+En **Ajustes** están el nombre del dispositivo, la cámara por defecto, cerrar sesión y la URL del servidor (viene puesta: `https://cinap.christianferrer.cl`). **Probar conexión** comprueba el servidor y la sesión. Se permite HTTP para servidores en red local; en ese caso la contraseña viaja sin cifrar, así que usa una red de confianza o HTTPS.
 
 ## Uso y datos locales
 
@@ -65,4 +60,4 @@ GitHub Actions (`.github/workflows/android.yml`) compila el APK y lo publica en 
 git tag v1.0.1 && git push origin v1.0.1
 ```
 
-La clave del dispositivo no va en el APK: se ingresa en Ajustes. El APK se firma con la clave de depuración de la plantilla de Expo (sirve para instalarlo a mano, no para Google Play).
+Se ingresa con la misma cuenta de la web; no lleva claves dentro. El APK se firma con la clave de depuración de la plantilla de Expo (sirve para instalarlo a mano, no para Google Play).

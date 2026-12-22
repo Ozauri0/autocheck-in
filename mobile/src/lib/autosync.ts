@@ -3,12 +3,16 @@ import NetInfo from '@react-native-community/netinfo';
 import { networkStore, reachableStore } from './connection';
 import { applyResults, recordsStore, requeueErrors } from './db';
 import { saveToExcel } from './excel';
+import { sessionStore } from './session';
 import { settingsStore } from './settings';
 import { createSyncer, nextDelay, RETRY_BASE_MS, SyncSummary } from './sync';
 import type { CheckinResult } from './types';
 
 export const syncer = createSyncer({
-  getConfig: settingsStore.get,
+  getConfig: () => ({
+    serverUrl: settingsStore.get().serverUrl,
+    token: sessionStore.get().session?.token ?? '',
+  }),
   getRecords: recordsStore.get,
   onReachability: (ok) => reachableStore.set(ok),
   applyResults: async (results: CheckinResult[]) => {
@@ -28,6 +32,8 @@ let started = false;
 async function tick(): Promise<SyncSummary> {
   clearTimeout(timer);
   let summary: SyncSummary = { sent: 0, failed: 0 };
+  // Sin sesión no hay nada que enviar; lo pendiente queda guardado.
+  if (!sessionStore.get().session) return summary;
   try {
     summary = await syncer.syncPending();
   } catch (e) {
