@@ -51,6 +51,7 @@ type Checkin struct {
 	ScannedAt   time.Time     `bson:"scannedAt" json:"scannedAt"`
 	ReceivedAt  time.Time     `bson:"receivedAt" json:"receivedAt"`
 	Duplicate   bool          `bson:"duplicate" json:"duplicate"`
+	Edited      bool          `bson:"edited,omitempty" json:"edited,omitempty"` // datos corregidos por un admin
 }
 
 // Roles de usuario del panel.
@@ -61,18 +62,23 @@ const (
 
 // User es un usuario del panel (colección `admins`).
 type User struct {
-	ID           bson.ObjectID `bson:"_id" json:"id"`
-	Email        string        `bson:"email" json:"email"`
-	Name         string        `bson:"name" json:"name"`
-	Role         string        `bson:"role" json:"role"`
-	PasswordHash string        `bson:"passwordHash" json:"-"`
-	CreatedAt    time.Time     `bson:"createdAt" json:"-"`
+	ID    bson.ObjectID `bson:"_id" json:"id"`
+	Email string        `bson:"email" json:"email"`
+	Name  string        `bson:"name" json:"name"`
+	Role  string        `bson:"role" json:"role"`
+	// EventIDs son los eventos asignados a un ayudante.
+	EventIDs     []bson.ObjectID `bson:"eventIds,omitempty" json:"eventIds"`
+	PasswordHash string          `bson:"passwordHash" json:"-"`
+	CreatedAt    time.Time       `bson:"createdAt" json:"-"`
 }
 
 // Normalize trata como admin a los documentos anteriores a los roles (sin `role`).
 func (u *User) Normalize() {
 	if u.Role == "" {
 		u.Role = RoleAdmin
+	}
+	if u.EventIDs == nil {
+		u.EventIDs = []bson.ObjectID{}
 	}
 }
 

@@ -4,9 +4,23 @@ import Link from "next/link";
 import { EventActions } from "@/components/event-actions";
 import { Alert, Badge, button, card, EmptyState, td, th, thead } from "@/components/ui";
 import { api } from "@/lib/api";
-import { formatDateTime } from "@/lib/dates";
+import { formatDate, formatDateTime, formatTime } from "@/lib/dates";
 import { load } from "@/lib/load";
-import { requireAdmin } from "@/lib/roles";
+import { requireUser } from "@/lib/roles";
+
+/** Un evento de un día ocupa fecha y horario; uno de varios, inicio y término. */
+function Dates({ start, end }: { start: string; end: string }) {
+  const oneDay = formatDate(start) === formatDate(end);
+  return (
+    <>
+      {oneDay ? formatDate(start) : formatDateTime(start)}
+      <br />
+      <span className="text-slate-500">
+        {oneDay ? `${formatTime(start)} – ${formatTime(end)}` : formatDateTime(end)}
+      </span>
+    </>
+  );
+}
 
 export const metadata: Metadata = { title: "Eventos" };
 
@@ -15,15 +29,15 @@ export default async function EventsPage({
 }: {
   searchParams: Promise<{ inactivos?: string }>;
 }) {
-  await requireAdmin();
+  const isAdmin = (await requireUser()) === "admin";
   const showInactive = (await searchParams).inactivos !== "0";
   const { data: events, error } = await load(() => api.listEvents(showInactive));
 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold text-navy">Eventos</h1>
-        <div className="flex flex-wrap items-center gap-3">
+        <h1 className="text-2xl font-semibold text-navy">{isAdmin ? "Eventos" : "Mis eventos"}</h1>
+        <div className={isAdmin ? "flex flex-wrap items-center gap-3" : "hidden"}>
           <Link
             href={showInactive ? "/eventos?inactivos=0" : "/eventos"}
             role="switch"
@@ -52,6 +66,10 @@ export default async function EventsPage({
             Reintentar
           </Link>
         </Alert>
+      ) : events.length === 0 && !isAdmin ? (
+        <EmptyState title="No tiene eventos asignados">
+          Pida a un administrador que le asigne uno.
+        </EmptyState>
       ) : events.length === 0 ? (
         <EmptyState title={showInactive ? "Aún no hay eventos" : "No hay eventos activos"}>
           <Link href="/eventos/nuevo" className="text-accent-strong underline">
@@ -65,31 +83,28 @@ export default async function EventsPage({
             <thead className={thead}>
               <tr>
                 <th className={th}>Nombre</th>
-                <th className={th}>Fechas</th>
-                <th className={th}>Lugar</th>
+                <th className={th}>Fecha</th>
                 <th className={th}>Estado</th>
                 <th className={`${th} text-right`}>Sesiones</th>
                 <th className={`${th} text-right`}>Check-ins</th>
-                <th className={th}>Acciones</th>
+                {isAdmin && <th className={`${th} text-right!`}>Acciones</th>}
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {events.map((e) => (
                 <tr key={e.id}>
-                  <td className={`${td} min-w-48`}>
+                  <td className={`${td} min-w-56`}>
                     <Link
                       href={`/eventos/${e.id}`}
                       className="font-medium text-accent-strong hover:underline"
                     >
                       {e.name}
                     </Link>
+                    {e.location && <p className="mt-0.5 text-xs text-slate-500">{e.location}</p>}
                   </td>
                   <td className={`${td} whitespace-nowrap`}>
-                    {formatDateTime(e.startDate)}
-                    <br />
-                    <span className="text-slate-500">{formatDateTime(e.endDate)}</span>
+                    <Dates start={e.startDate} end={e.endDate} />
                   </td>
-                  <td className={`${td} min-w-32`}>{e.location || "—"}</td>
                   <td className={td}>
                     <Badge tone={e.active ? "green" : "gray"}>
                       {e.active ? "Activo" : "Inactivo"}
@@ -97,9 +112,11 @@ export default async function EventsPage({
                   </td>
                   <td className={`${td} text-right tabular-nums`}>{e.sessionCount}</td>
                   <td className={`${td} text-right tabular-nums`}>{e.checkinCount}</td>
-                  <td className={`${td} whitespace-nowrap`}>
-                    <EventActions id={e.id} name={e.name} active={e.active} />
-                  </td>
+                  {isAdmin && (
+                    <td className={`${td} whitespace-nowrap`}>
+                      <EventActions id={e.id} name={e.name} active={e.active} />
+                    </td>
+                  )}
                 </tr>
               ))}
             </tbody>

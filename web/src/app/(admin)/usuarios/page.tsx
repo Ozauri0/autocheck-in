@@ -13,6 +13,7 @@ export default async function UsersPage() {
   const { data, error } = await load(async () => ({
     users: await api.listUsers(),
     me: await getMe(),
+    events: (await api.listEvents(true)).map(({ id, name }) => ({ id, name })),
   }));
 
   if (error !== undefined) {
@@ -25,5 +26,5 @@ export default async function UsersPage() {
       </Alert>
     );
   }
-  return <UsersPanel users={data.users} selfId={data.me.id} />;
+  return <UsersPanel users={data.users} selfId={data.me.id} events={data.events} />;
 }

@@ -5,6 +5,7 @@ import { api } from "@/lib/api";
 import { formatTimestamp } from "@/lib/dates";
 import { load } from "@/lib/load";
 import type { Session } from "@/lib/types";
+import { ParticipantActions } from "./participant-actions";
 import { Alert, Badge, button, card, EmptyState, input, td, th, thead } from "./ui";
 
 const PAGE_SIZE = 50;
@@ -20,10 +21,12 @@ export async function AttendeesPanel({
   eventId,
   sessions,
   filters,
+  canEdit,
 }: {
   eventId: string;
   sessions: Session[];
   filters: CheckinFilters;
+  canEdit: boolean;
 }) {
   const { data, error } = await load(() =>
     api.listCheckins(eventId, { ...filters, limit: PAGE_SIZE }),
@@ -135,6 +138,7 @@ export async function AttendeesPanel({
                 <th className={th}>Email</th>
                 <th className={th}>Dispositivo</th>
                 <th className={th}>Estado</th>
+                {canEdit && <th className={`${th} text-right!`}>Acciones</th>}
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -157,6 +161,11 @@ export async function AttendeesPanel({
                       <Badge tone="green">Válido</Badge>
                     )}
                   </td>
+                  {canEdit && (
+                    <td className={`${td} whitespace-nowrap`}>
+                      <ParticipantActions checkin={c} />
+                    </td>
+                  )}
                 </tr>
               ))}
             </tbody>

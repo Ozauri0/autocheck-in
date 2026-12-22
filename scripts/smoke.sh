@@ -132,13 +132,17 @@ OUT="$(req 200 POST /auth/login "${JSON[@]}" -d "{\"email\":\"$HELPER_EMAIL\",\"
 expect "rol ayudante" "$(json admin.role <<<"$OUT")" ayudante
 HELPER=(-H "Authorization: Bearer $(json token <<<"$OUT")")
 expect "me ayudante" "$(req 200 GET /auth/me "${HELPER[@]}" | json role)" ayudante
-req 200 GET /device/events "${HELPER[@]}" | grep -q "$SESSION_ID" || fail "el ayudante no ve la sesión"
+req 403 GET "/events/$EVENT_ID/checkins" "${HELPER[@]}" >/dev/null
+req 200 PUT "/users/$HELPER_ID" "${AUTH[@]}" "${JSON[@]}" \
+  -d "{\"email\":\"$HELPER_EMAIL\",\"name\":\"Ayudante smoke\",\"role\":\"ayudante\",\"eventIds\":[\"$EVENT_ID\"]}" >/dev/null
+req 200 GET /device/events "${HELPER[@]}" | grep -q "$SESSION_ID" || fail "el ayudante no ve la sesión asignada"
+req 200 GET "/events/$EVENT_ID/checkins" "${HELPER[@]}" >/dev/null
 OUT="$(req 200 POST /device/checkins "${HELPER[@]}" "${JSON[@]}" -d "{\"checkins\":[$(item "$RUN-ayu" 2026-11-25T09:40:00-03:00)]}")"
 expect "checkin del ayudante" "$(json results.0.status <<<"$OUT")" duplicate
-req 403 GET /events "${HELPER[@]}" >/dev/null
+expect "ayudante solo ve su evento" "$(req 200 GET /events "${HELPER[@]}" | json 0.id)" "$EVENT_ID"
 req 403 GET /users "${HELPER[@]}" >/dev/null
 req 403 POST "/events/$EVENT_ID/copy" "${HELPER[@]}" >/dev/null
-ok "ayudante: escanea y no administra"
+ok "ayudante: escanea y consulta solo su evento"
 
 # Copia con nueva fecha de inicio (+7 días): sesiones desplazadas y sin check-ins.
 COPY_ID="$(req 201 POST "/events/$EVENT_ID/copy" "${AUTH[@]}" "${JSON[@]}" -d '{"startDate":"2026-12-02T09:00:00-03:00"}' | json id)"

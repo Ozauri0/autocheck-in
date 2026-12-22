@@ -49,6 +49,7 @@ export interface Checkin {
   scannedAt: string;
   receivedAt: string;
   duplicate: boolean;
+  edited?: boolean;
 }
 
 export type CheckinRow = Checkin & { sessionName: string };
@@ -73,6 +74,8 @@ export interface User {
   email: string;
   name: string;
   role: Role;
+  /** Eventos asignados a un ayudante. */
+  eventIds: string[];
 }
 
 export interface UserInput {
@@ -81,6 +84,7 @@ export interface UserInput {
   role: Role;
   /** Vacía al editar: no se cambia. */
   password?: string;
+  eventIds: string[];
 }
 
 export type EventInput = Pick<

@@ -11,7 +11,17 @@ import { Alert, Badge, button, card, Field, fieldProps, td, th, thead } from "./
 
 const ROLE_LABELS = { admin: "Administrador", ayudante: "Ayudante" };
 
-export function UsersPanel({ users, selfId }: { users: User[]; selfId: string }) {
+type EventOption = { id: string; name: string };
+
+export function UsersPanel({
+  users,
+  selfId,
+  events,
+}: {
+  users: User[];
+  selfId: string;
+  events: EventOption[];
+}) {
   // null: cerrado · "new": creación · User: edición
   const [editing, setEditing] = useState<User | "new" | null>(null);
 
@@ -33,6 +43,7 @@ export function UsersPanel({ users, selfId }: { users: User[]; selfId: string })
               <th className={th}>Nombre</th>
               <th className={th}>Email</th>
               <th className={th}>Rol</th>
+              <th className={th}>Eventos asignados</th>
               <th className={th}>Acciones</th>
             </tr>
           </thead>
@@ -46,6 +57,18 @@ export function UsersPanel({ users, selfId }: { users: User[]; selfId: string })
                 <td className={td}>{u.email}</td>
                 <td className={td}>
                   <Badge tone={u.role === "admin" ? "green" : "gray"}>{ROLE_LABELS[u.role]}</Badge>
+                </td>
+                <td className={`${td} min-w-48`}>
+                  {u.role === "admin" ? (
+                    <span className="text-slate-500">Todos</span>
+                  ) : (
+                    events
+                      .filter((e) => u.eventIds.includes(e.id))
+                      .map((e) => <p key={e.id}>{e.name}</p>)
+                  )}
+                  {u.role === "ayudante" && u.eventIds.length === 0 && (
+                    <Badge tone="amber">Sin eventos</Badge>
+                  )}
                 </td>
                 <td className={`${td} whitespace-nowrap`}>
                   <div className="flex gap-1">
@@ -84,6 +107,7 @@ export function UsersPanel({ users, selfId }: { users: User[]; selfId: string })
         >
           <UserForm
             user={editing === "new" ? undefined : editing}
+            events={events}
             onDone={() => setEditing(null)}
           />
         </Modal>
@@ -92,7 +116,16 @@ export function UsersPanel({ users, selfId }: { users: User[]; selfId: string })
   );
 }
 
-function UserForm({ user, onDone }: { user?: User; onDone: () => void }) {
+function UserForm({
+  user,
+  events,
+  onDone,
+}: {
+  user?: User;
+  events: EventOption[];
+  onDone: () => void;
+}) {
+  const [role, setRole] = useState(user?.role ?? "ayudante");
   const [state, action, pending] = useActionState<FormState, FormData>(async (prev, form) => {
     const result = await saveUserAction(prev, form);
     if (result.ok) onDone();
@@ -120,17 +153,39 @@ function UserForm({ user, onDone }: { user?: User; onDone: () => void }) {
           defaultValue={values?.email ?? user?.email}
         />
       </Field>
-      <Field label="Rol" name="role" hint="El ayudante solo puede escanear códigos QR.">
+      <Field label="Rol" name="role" hint="El ayudante escanea y consulta solo sus eventos asignados.">
         {/* La key repone la selección cuando React reinicia el formulario. */}
         <select
           {...fieldProps("role")}
           key={values?.role}
-          defaultValue={values?.role ?? user?.role ?? "ayudante"}
+          defaultValue={role}
+          onChange={(e) => setRole(e.target.value === "admin" ? "admin" : "ayudante")}
         >
           <option value="ayudante">{ROLE_LABELS.ayudante}</option>
           <option value="admin">{ROLE_LABELS.admin}</option>
         </select>
       </Field>
+      {role === "ayudante" && (
+        // La key repone las casillas cuando React reinicia el formulario.
+        <fieldset key={values?.eventIds}>
+          <legend className="mb-1 text-sm font-medium text-navy">Eventos asignados</legend>
+          <div className="max-h-48 space-y-1 overflow-y-auto rounded-md border border-slate-300 p-3 text-sm">
+            {events.map((e) => (
+              <label key={e.id} className="flex items-start gap-2">
+                <input
+                  type="checkbox"
+                  name="eventIds"
+                  value={e.id}
+                  className="mt-0.5 size-4"
+                  defaultChecked={(values?.eventIds?.split(",") ?? user?.eventIds)?.includes(e.id)}
+                />
+                {e.name}
+              </label>
+            ))}
+            {!events.length && <p className="text-slate-500">Aún no hay eventos.</p>}
+          </div>
+        </fieldset>
+      )}
       <Field
         label={user ? "Nueva contraseña" : "Contraseña *"}
         name="password"

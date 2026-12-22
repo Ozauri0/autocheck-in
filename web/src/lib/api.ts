@@ -134,6 +134,10 @@ export const api = {
     if (f.q) params.set("q", f.q);
     return json<CheckinPage>(`/events/${seg(eventId)}/checkins?${params}`);
   },
+  updateParticipant: (id: string, input: { name: string; rut: string; email: string }) =>
+    json<{ updated: number }>(`/checkins/${seg(id)}`, { method: "PUT", body: input }),
+  deleteParticipant: (id: string, all: boolean) =>
+    json<void>(`/checkins/${seg(id)}?all=${all}`, { method: "DELETE" }),
   stats: (eventId: string) => json<Stats>(`/events/${seg(eventId)}/stats`),
   exportXlsx: (eventId: string, sessionId: string) => {
     const query = sessionId ? `?${new URLSearchParams({ sessionId })}` : "";

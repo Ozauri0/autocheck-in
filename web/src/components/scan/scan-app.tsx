@@ -110,8 +110,8 @@ function ScanSteps({ events }: { events: EventDetail[] }) {
       </div>
 
       {!events.length && (
-        <EmptyState title="No hay eventos activos">
-          Active un evento en el panel y recargue esta página.
+        <EmptyState title="No hay eventos disponibles">
+          El evento debe estar activo y, si es ayudante, asignado a su usuario.
         </EmptyState>
       )}
 

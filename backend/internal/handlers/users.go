@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"net/http"
+	"slices"
 	"strings"
 	"unicode/utf8"
 
@@ -24,6 +25,21 @@ type userInput struct {
 	Name     string `json:"name"`
 	Role     string `json:"role"`
 	Password string `json:"password"`
+	// EventIDs ausente (null) = no cambiar la asignación.
+	EventIDs *[]bson.ObjectID `json:"eventIds"`
+}
+
+// events devuelve los eventos pedidos, sin repetidos; un admin no lleva asignación.
+func (in userInput) events() []bson.ObjectID {
+	out := []bson.ObjectID{}
+	if in.EventIDs != nil && in.Role == models.RoleAyudante {
+		for _, id := range *in.EventIDs {
+			if !slices.Contains(out, id) {
+				out = append(out, id)
+			}
+		}
+	}
+	return out
 }
 
 // validate normaliza y valida; la contraseña solo es obligatoria al crear.
@@ -93,7 +109,7 @@ func (s *Server) createUser(w http.ResponseWriter, r *http.Request) {
 	}
 	u := models.User{
 		ID: bson.NewObjectID(), Email: in.Email, Name: in.Name, Role: in.Role,
-		PasswordHash: hash, CreatedAt: models.Now(),
+		PasswordHash: hash, CreatedAt: models.Now(), EventIDs: in.events(),
 	}
 	_, err = s.store.Users.InsertOne(r.Context(), u)
 	if mongo.IsDuplicateKeyError(err) {
@@ -104,6 +120,7 @@ func (s *Server) createUser(w http.ResponseWriter, r *http.Request) {
 		fail(w, r, err)
 		return
 	}
+	u.Normalize()
 	writeJSON(w, 201, u)
 }
 
@@ -121,6 +138,9 @@ func (s *Server) updateUser(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	set := bson.M{"email": in.Email, "name": in.Name, "role": in.Role}
+	if in.EventIDs != nil || in.Role == models.RoleAdmin {
+		set["eventIds"] = in.events()
+	}
 	if in.Password != "" {
 		hash, err := hashPassword(in.Password)
 		if err != nil {
@@ -158,6 +178,7 @@ func (s *Server) updateUser(w http.ResponseWriter, r *http.Request) {
 		fail(w, r, err)
 		return
 	}
+	u.Normalize()
 	writeJSON(w, 200, u)
 }
 

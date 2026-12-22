@@ -240,7 +240,9 @@ export async function saveUserAction(_prev: FormState, form: FormData): Promise<
     name: text(form, "name"),
     role: text(form, "role") === "admin" ? "admin" : "ayudante",
     password: password || undefined,
+    eventIds: form.getAll("eventIds").map(String),
   };
+  values.eventIds = input.eventIds.join(",");
   const errors: Record<string, string> = {};
   if (!input.name) errors.name = "El nombre es obligatorio.";
   if (!input.email.includes("@")) errors.email = "Ingrese un email válido.";
@@ -268,5 +270,36 @@ export async function deleteUserAction(id: string): Promise<FormState> {
     return { message: await userFailure(e) };
   }
   revalidatePath("/usuarios");
+  return { ok: true };
+}
+
+export async function saveParticipantAction(_prev: FormState, form: FormData): Promise<FormState> {
+  const values = formValues(form);
+  const forbidden = await denied();
+  if (forbidden) return { message: forbidden, values };
+  const name = text(form, "name");
+  if (!name) return { errors: { name: "El nombre es obligatorio." }, values };
+  try {
+    await api.updateParticipant(text(form, "id"), {
+      name,
+      rut: text(form, "rut"),
+      email: text(form, "email"),
+    });
+  } catch (e) {
+    return { message: await failure(e), values };
+  }
+  revalidatePath("/eventos", "layout");
+  return { ok: true };
+}
+
+export async function deleteParticipantAction(id: string, all: boolean): Promise<FormState> {
+  const forbidden = await denied();
+  if (forbidden) return { message: forbidden };
+  try {
+    await api.deleteParticipant(id, all);
+  } catch (e) {
+    return { message: await failure(e) };
+  }
+  revalidatePath("/eventos", "layout");
   return { ok: true };
 }

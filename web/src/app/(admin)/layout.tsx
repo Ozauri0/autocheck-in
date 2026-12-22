@@ -1,4 +1,4 @@
-import { LogOut, QrCode, Users } from "lucide-react";
+import { CalendarDays, LogOut, QrCode, Users } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { logoutAction } from "@/lib/actions";
@@ -40,6 +40,10 @@ export default async function AdminLayout({ children }: { children: React.ReactN
             </span>
           </Link>
           <div className="flex items-center gap-1">
+            <Link href="/eventos" className={navLink}>
+              <CalendarDays aria-hidden className="size-4" />
+              <span className="max-sm:sr-only">{isAdmin ? "Eventos" : "Mis eventos"}</span>
+            </Link>
             {isAdmin && (
               <Link href="/usuarios" className={navLink}>
                 <Users aria-hidden className="size-4" />

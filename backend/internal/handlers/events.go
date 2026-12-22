@@ -116,6 +116,10 @@ func (s *Server) listEvents(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	ctx := r.Context()
+	if err := s.scopeFilter(ctx, filter); err != nil {
+		fail(w, r, err)
+		return
+	}
 	events, err := findAll[models.Event](ctx, s.store.Events, filter, bson.D{{Key: "startDate", Value: -1}})
 	if err != nil {
 		fail(w, r, err)
@@ -259,6 +263,10 @@ func (s *Server) deleteEvent(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if _, err := s.store.Events.DeleteOne(ctx, bson.M{"_id": id}); err != nil {
+		fail(w, r, err)
+		return
+	}
+	if _, err := s.store.Users.UpdateMany(ctx, bson.M{"eventIds": id}, bson.M{"$pull": bson.M{"eventIds": id}}); err != nil {
 		fail(w, r, err)
 		return
 	}

@@ -11,18 +11,11 @@ import { button } from "./ui";
 export function EventActions({ id, name, active }: { id: string; name: string; active: boolean }) {
   const [error, setError] = useState<string>();
   const [pending, startTransition] = useTransition();
-  const toggleLabel = active ? `Desactivar ${name}` : `Activar ${name}`;
-
-  function toggle() {
-    startTransition(async () => {
-      const result = await toggleEventAction(id, !active);
-      setError(result.message);
-    });
-  }
+  const toggle = active ? "Desactivar" : "Activar";
 
   return (
-    <div>
-      <div className="flex flex-wrap items-center gap-1">
+    <div className="flex flex-col items-end">
+      <div className="inline-flex items-center divide-x divide-slate-200 rounded-md border border-slate-300 bg-white [&>a]:rounded-none [&>button]:rounded-none">
         <Link
           href={`/eventos/${id}/editar`}
           className={button("ghost", "sm")}
@@ -31,17 +24,19 @@ export function EventActions({ id, name, active }: { id: string; name: string; a
         >
           <Pencil aria-hidden className="size-4" />
         </Link>
+        <CopyEvent id={id} name={name} compact />
         <button
           type="button"
-          onClick={toggle}
+          onClick={() =>
+            startTransition(async () => setError((await toggleEventAction(id, !active)).message))
+          }
           disabled={pending}
-          className={button("secondary", "sm")}
-          aria-label={toggleLabel}
+          className={`${button("ghost", "sm")} ${active ? "text-green-700!" : "text-slate-400!"}`}
+          aria-label={`${toggle} ${name}`}
+          title={toggle}
         >
           <Power aria-hidden className="size-4" />
-          {active ? "Desactivar" : "Activar"}
         </button>
-        <CopyEvent id={id} name={name} compact />
         <ConfirmDelete
           title="Eliminar evento"
           label={`Eliminar ${name}`}

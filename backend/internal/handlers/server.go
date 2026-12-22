@@ -67,9 +67,7 @@ func New(cfg config.Config, store *db.Store) http.Handler {
 			r.Post("/users", s.createUser)
 			r.Put("/users/{id}", s.updateUser)
 			r.Delete("/users/{id}", s.deleteUser)
-			r.Get("/events", s.listEvents)
 			r.Post("/events", s.createEvent)
-			r.Get("/events/{id}", s.getEvent)
 			r.Put("/events/{id}", s.updateEvent)
 			r.Patch("/events/{id}/active", s.setEventActive)
 			r.Delete("/events/{id}", s.deleteEvent)
@@ -77,9 +75,18 @@ func New(cfg config.Config, store *db.Store) http.Handler {
 			r.Post("/events/{id}/sessions", s.createSession)
 			r.Put("/sessions/{id}", s.updateSession)
 			r.Delete("/sessions/{id}", s.deleteSession)
-			r.Get("/events/{id}/checkins", s.listCheckins)
-			r.Get("/events/{id}/stats", s.stats)
-			r.Get("/events/{id}/export.xlsx", s.exportXLSX)
+			r.Put("/checkins/{id}", s.updateParticipant)
+			r.Delete("/checkins/{id}", s.deleteParticipant)
+		})
+
+		// Lectura: el ayudante solo alcanza los eventos que tiene asignados.
+		r.Group(func(r chi.Router) {
+			r.Use(auth.RequireRole(cfg.JWTSecret, s.roleOf, models.RoleAdmin, models.RoleAyudante))
+			r.Get("/events", s.listEvents)
+			r.With(s.assigned).Get("/events/{id}", s.getEvent)
+			r.With(s.assigned).Get("/events/{id}/checkins", s.listCheckins)
+			r.With(s.assigned).Get("/events/{id}/stats", s.stats)
+			r.With(s.assigned).Get("/events/{id}/export.xlsx", s.exportXLSX)
 		})
 
 		r.Group(func(r chi.Router) {

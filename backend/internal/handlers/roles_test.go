@@ -44,11 +44,10 @@ func TestRoles(t *testing.T) {
 		}
 	}
 	admin := [][2]string{
-		{"GET", "/events"}, {"POST", "/events"}, {"GET", "/events/" + ev}, {"PUT", "/events/" + ev},
+		{"POST", "/events"}, {"PUT", "/events/" + ev},
 		{"PATCH", "/events/" + ev + "/active"}, {"DELETE", "/events/" + ev}, {"POST", "/events/" + ev + "/copy"},
 		{"POST", "/events/" + ev + "/sessions"}, {"PUT", "/sessions/" + se}, {"DELETE", "/sessions/" + se},
-		{"GET", "/events/" + ev + "/checkins"}, {"GET", "/events/" + ev + "/stats"},
-		{"GET", "/events/" + ev + "/export.xlsx"},
+		{"PUT", "/checkins/" + se}, {"DELETE", "/checkins/" + se},
 		{"GET", "/users"}, {"POST", "/users"}, {"PUT", "/users/" + id}, {"DELETE", "/users/" + id},
 	}
 	for _, route := range admin {
@@ -59,6 +58,10 @@ func TestRoles(t *testing.T) {
 		}
 		only(&api{t: t, h: a.h}, route[0], route[1], "{}", 401)
 	}
+	// Sin asignación no alcanza ningún evento.
+	for _, path := range []string{"", "/checkins", "/stats", "/export.xlsx"} {
+		only(h, "GET", "/events/"+ev+path, "", 403)
+	}
 	only(h, "GET", "/device/events", "", 200)
 	only(h, "POST", "/device/checkins", `{"checkins":[]}`, 200)
 	only(a, "GET", "/device/events", "", 200)
@@ -68,7 +71,7 @@ func TestRoles(t *testing.T) {
 	a.do("PUT", "/users/"+id, map[string]string{"email": "ayu@uct.cl", "name": "U", "role": "admin"}, 200)
 	only(h, "GET", "/events", "", 200)
 	a.do("PUT", "/users/"+id, map[string]string{"email": "ayu@uct.cl", "name": "U", "role": "ayudante"}, 200)
-	only(h, "GET", "/events", "", 403)
+	only(h, "POST", "/events", "{}", 403)
 	a.do("DELETE", "/users/"+id, nil, 204)
 	only(h, "GET", "/auth/me", "", 401)
 	only(h, "GET", "/device/events", "", 401)

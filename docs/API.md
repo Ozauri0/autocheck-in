@@ -15,9 +15,10 @@ Errores: `{ "error": "<mensaje>" }` con status HTTP apropiado (400/401/403/404/4
 | Rol | Puede |
 |---|---|
 | `admin` | todo: eventos, sesiones, asistentes, export, estadísticas, usuarios y escaneo |
-| `ayudante` | solo `GET /auth/me`, `GET /device/events` y `POST /device/checkins` |
+| `ayudante` | `GET /auth/me`, escanear y consultar (`GET /events`, `/events/{id}`, `/checkins`, `/stats`, `/export.xlsx`) **solo sus eventos asignados** |
 
-- Con un ayudante, cualquier endpoint de admin responde `403`.
+- Con un ayudante, cualquier endpoint de admin o de un evento no asignado responde `403`. `GET /events` y `GET /device/events` solo listan los asignados, y un check-in de otro evento vuelve con `status:"error"`.
+- La asignación es `eventIds: [string]` del usuario. La `X-Device-Key` no tiene esa restricción.
 - El rol no va en el JWT: se consulta en la base en cada petición. Cambiar el rol surte efecto de inmediato y un usuario eliminado recibe `401`.
 - `X-Device-Key` solo sirve en `/device/*`.
 - Los usuarios anteriores a los roles (sin `role`) son `admin`; al arrancar la API se les guarda ese valor.
@@ -36,7 +37,7 @@ checkins { _id, clientId (uuid generado en el dispositivo, ÚNICO), eventId, ses
            deviceId, deviceName, raw,
            attendee: { name, rut, email, extra: [string] }, attendeeKey,
            scannedAt (hora del dispositivo), receivedAt (hora servidor), duplicate: bool }
-admins   { _id, email (único), name, role: "admin"|"ayudante", passwordHash, createdAt }   # usuarios
+admins   { _id, email (único), name, role: "admin"|"ayudante", eventIds: [ObjectId], passwordHash, createdAt }   # usuarios
 ```
 Índices: `checkins.clientId` único; `checkins {sessionId, attendeeKey}`; `checkins.eventId`; `sessions.eventId`.
 
@@ -75,11 +76,16 @@ Reenvío del mismo `clientId` es idempotente (status `exists`, no crea nada).
   - Hoja **"Registros"**: todos los check-ins (incl. duplicados): Fecha/hora escaneo, Sesión, Sala, Nombre, RUT, Email, Extra, Dispositivo, Duplicado (Sí/No), Raw.
   - Horas en `America/Santiago`.
 
+### Participantes (Bearer de un usuario `admin`)
+Un participante es la persona de un `attendeeKey` (sale del QR y no cambia al corregir datos).
+- `PUT /checkins/{id}` `{name, rut, email}` → `{updated}`. Corrige todos sus registros del evento; los escaneos posteriores heredan la corrección.
+- `DELETE /checkins/{id}?all=` → `204`. Registro válido: borra también sus duplicados de la sesión. Duplicado: solo ese. `all=true`: a la persona de todo el evento.
+
 ### Usuarios (Bearer de un usuario `admin`)
-`User = {id, email, name, role}` (la contraseña y su hash nunca se devuelven).
+`User = {id, email, name, role, eventIds}` (la contraseña y su hash nunca se devuelven).
 - `GET /users` → `[User]` orden por `name`, `email`
-- `POST /users` `{email, name, password, role}` → `201 User`
-- `PUT /users/{id}` `{email, name, role, password?}` → `User` (`password` ausente o vacío = no cambiarla)
+- `POST /users` `{email, name, password, role, eventIds?}` → `201 User`
+- `PUT /users/{id}` `{email, name, role, password?, eventIds?}` → `User` (`password` ausente o vacío = no cambiarla; `eventIds` ausente = no cambiar la asignación)
 - `DELETE /users/{id}` → `204`
 - `400`: email sin `@`, nombre vacío, rol desconocido, contraseña de menos de 4 caracteres o de más de 72 bytes.
 - `409`: email ya usado (se guarda en minúsculas); eliminarse a sí mismo o quitarse el rol `admin`; dejar el sistema sin ningún admin.

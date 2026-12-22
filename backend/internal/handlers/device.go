@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 
@@ -23,7 +24,12 @@ const (
 
 func (s *Server) deviceEvents(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
-	events, err := findAll[models.Event](ctx, s.store.Events, bson.M{"active": true},
+	filter := bson.M{"active": true}
+	if err := s.scopeFilter(ctx, filter); err != nil {
+		fail(w, r, err)
+		return
+	}
+	events, err := findAll[models.Event](ctx, s.store.Events, filter,
 		bson.D{{Key: "startDate", Value: 1}})
 	if err != nil {
 		fail(w, r, err)
@@ -100,6 +106,22 @@ func (in checkinInput) build() (models.Checkin, string) {
 	}, ""
 }
 
+// applyCorrections reutiliza los datos corregidos por un admin cuando la misma
+// persona vuelve a escanear en el evento.
+func (s *Server) applyCorrections(ctx context.Context, c *models.Checkin) error {
+	var prev models.Checkin
+	err := s.store.Checkins.FindOne(ctx,
+		bson.M{"eventId": c.EventID, "attendeeKey": c.AttendeeKey, "edited": true}).Decode(&prev)
+	if errors.Is(err, mongo.ErrNoDocuments) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	c.Attendee, c.Edited = prev.Attendee, true
+	return nil
+}
+
 // sessionEvent busca el evento de una sesión (con caché por lote).
 func (s *Server) sessionEvent(ctx context.Context, cache map[bson.ObjectID]bson.ObjectID, id bson.ObjectID) (bson.ObjectID, error) {
 	if ev, ok := cache[id]; ok {
@@ -134,6 +156,11 @@ func (s *Server) deviceCheckins(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	ctx := r.Context()
+	restricted, allowed, err := s.scope(ctx)
+	if err != nil {
+		fail(w, r, err)
+		return
+	}
 	cache := map[bson.ObjectID]bson.ObjectID{}
 	results := make([]checkinResult, 0, len(in.Checkins))
 	for _, item := range in.Checkins {
@@ -149,6 +176,14 @@ func (s *Server) deviceCheckins(w http.ResponseWriter, r *http.Request) {
 			case bson.NilObjectID:
 				msg = "sesión inexistente"
 			case c.EventID:
+				if restricted && !slices.Contains(allowed, c.EventID) {
+					msg = "no tiene asignado este evento"
+					break
+				}
+				if err := s.applyCorrections(ctx, &c); err != nil {
+					fail(w, r, err)
+					return
+				}
 				status, dup, err := s.recorder.Record(ctx, c)
 				if err != nil {
 					fail(w, r, err)

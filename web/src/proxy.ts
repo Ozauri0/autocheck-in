@@ -3,6 +3,8 @@ import { ROLE_COOKIE, SESSION_COOKIE } from "@/lib/session-cookie";
 
 /** Lo único que puede abrir un ayudante. */
 const HELPER_PATHS = ["/escanear", "/api/scan", "/api/auth/expired"];
+// Consulta de sus eventos asignados; la API limita a cuáles.
+const HELPER_EVENTS = /^\/(eventos(\/[a-f0-9]{24})?|api\/events\/[a-f0-9]{24}\/export)$/;
 
 export function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
@@ -16,7 +18,8 @@ export function proxy(request: NextRequest) {
   if (request.headers.has("next-action")) return NextResponse.next();
 
   if (request.cookies.has(SESSION_COOKIE)) {
-    if (request.cookies.get(ROLE_COOKIE)?.value !== "ayudante" || HELPER_PATHS.includes(pathname)) {
+    const helper = request.cookies.get(ROLE_COOKIE)?.value === "ayudante";
+    if (!helper || HELPER_PATHS.includes(pathname) || HELPER_EVENTS.test(pathname)) {
       return NextResponse.next();
     }
     if (pathname.startsWith("/api/")) {

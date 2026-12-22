@@ -14,11 +14,12 @@ export function CopyEvent({ id, name, compact }: { id: string; name: string; com
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className={button("secondary", compact ? "sm" : "md")}
+        className={compact ? button("ghost", "sm") : button("secondary")}
         aria-label={`Copiar ${name}`}
+        title="Copiar"
       >
         <Copy aria-hidden className="size-4" />
-        Copiar
+        {!compact && "Copiar"}
       </button>
       {open && (
         <Modal title="Copiar evento" onClose={() => setOpen(false)}>

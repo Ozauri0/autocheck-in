@@ -10,7 +10,7 @@ import { Alert, Badge, button, Loading } from "@/components/ui";
 import { api } from "@/lib/api";
 import { formatRange } from "@/lib/dates";
 import { load } from "@/lib/load";
-import { requireAdmin } from "@/lib/roles";
+import { requireUser } from "@/lib/roles";
 
 export const metadata: Metadata = { title: "Detalle de evento" };
 
@@ -33,9 +33,11 @@ export default async function EventPage({
   params: Promise<{ id: string }>;
   searchParams: Promise<SearchParams>;
 }) {
-  await requireAdmin();
+  const isAdmin = (await requireUser()) === "admin";
   const [{ id }, query] = await Promise.all([params, searchParams]);
-  const tab = TABS.find((t) => t.key === first(query.tab))?.key ?? "sesiones";
+  // El ayudante consulta: sin la pestaña de sesiones ni acciones de edición.
+  const tabs = isAdmin ? TABS : TABS.filter((t) => t.key !== "sesiones");
+  const tab = tabs.find((t) => t.key === first(query.tab))?.key ?? tabs[0].key;
   const { data: event, error } = await load(() => api.getEvent(id));
 
   if (error !== undefined) {
@@ -87,11 +89,15 @@ export default async function EventPage({
           )}
         </div>
         <div className="flex flex-wrap gap-2">
-          <Link href={`/eventos/${event.id}/editar`} className={button("secondary")}>
-            <Pencil aria-hidden className="size-4" />
-            Editar
-          </Link>
-          <CopyEvent id={event.id} name={event.name} />
+          {isAdmin && (
+            <>
+              <Link href={`/eventos/${event.id}/editar`} className={button("secondary")}>
+                <Pencil aria-hidden className="size-4" />
+                Editar
+              </Link>
+              <CopyEvent id={event.id} name={event.name} />
+            </>
+          )}
           {/* Enlace nativo: es una descarga, no una navegación del router. */}
           <a href={`/api/events/${event.id}/export`} className={button()}>
             <Download aria-hidden className="size-4" />
@@ -105,7 +111,7 @@ export default async function EventPage({
       )}
 
       <nav aria-label="Secciones del evento" className="flex gap-1 border-b border-slate-300">
-        {TABS.map((t) => (
+        {tabs.map((t) => (
           <Link
             key={t.key}
             href={`/eventos/${event.id}?tab=${t.key}`}
@@ -124,7 +130,12 @@ export default async function EventPage({
       {tab === "sesiones" && <SessionsPanel eventId={event.id} sessions={sessions} />}
       {tab === "asistentes" && (
         <Suspense key={JSON.stringify(filters)} fallback={<Loading label="Cargando asistentes…" />}>
-          <AttendeesPanel eventId={event.id} sessions={sessions} filters={filters} />
+          <AttendeesPanel
+            eventId={event.id}
+            sessions={sessions}
+            filters={filters}
+            canEdit={isAdmin}
+          />
         </Suspense>
       )}
       {tab === "resumen" && (

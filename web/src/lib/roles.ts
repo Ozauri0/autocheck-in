@@ -18,6 +18,17 @@ export async function currentRole() {
   }
 }
 
+/** Para páginas que ven ambos roles; devuelve el rol vigente. */
+export async function requireUser() {
+  try {
+    return (await getMe()).role;
+  } catch (e) {
+    if (!(e instanceof ApiError)) throw e;
+    if (e.status === 401) redirect("/api/auth/expired");
+    return getRoleCookie();
+  }
+}
+
 /** Primera línea de cada página de administración. */
 export async function requireAdmin(): Promise<void> {
   let role;
