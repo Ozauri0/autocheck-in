@@ -125,16 +125,15 @@ function ScanSteps({ events }: { events: EventDetail[] }) {
         </button>
       )}
 
-      {events.length > 0 && (
+      {!event && events.length > 0 && (
         <section className="space-y-2">
           <h2 className="font-semibold text-navy">1. Evento</h2>
           {events.map((e) => (
             <button
               key={e.id}
               type="button"
-              aria-pressed={e.id === event?.id}
               onClick={() => update({ eventId: e.id })}
-              className={choice(e.id === event?.id)}
+              className={choice(false)}
             >
               <span className="block text-lg font-medium text-navy">{e.name}</span>
               {e.location && <span className="text-sm text-slate-600">{e.location}</span>}
@@ -145,7 +144,20 @@ function ScanSteps({ events }: { events: EventDetail[] }) {
 
       {event && (
         <section className="space-y-2">
-          <h2 className="font-semibold text-navy">2. Sesión (toque para escanear)</h2>
+          <div className={`${card} border-l-4 border-l-accent px-4 py-3`}>
+            <p className="text-lg font-medium text-navy">{event.name}</p>
+            {event.location && <p className="text-sm text-slate-600">{event.location}</p>}
+            {events.length > 1 && (
+              <button
+                type="button"
+                onClick={() => update({ eventId: "", sessionId: "" })}
+                className="mt-1 py-2 text-sm font-medium text-accent-strong underline"
+              >
+                Cambiar evento
+              </button>
+            )}
+          </div>
+          <h2 className="pt-2 font-semibold text-navy">2. Sesión (toque para escanear)</h2>
           {!sessions.length && <p className="text-slate-600">Este evento no tiene sesiones.</p>}
           {sessions.map((s) => (
             <button
