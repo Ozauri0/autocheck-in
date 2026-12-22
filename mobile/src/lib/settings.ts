@@ -5,8 +5,12 @@ import type { Settings } from './types';
 
 const KEY = 'settings';
 
+/** Servidor por defecto de la app; se puede cambiar en Ajustes o al compilar. */
+export const DEFAULT_SERVER_URL =
+  process.env.EXPO_PUBLIC_SERVER_URL || 'https://cinap.christianferrer.cl';
+
 export const settingsStore = createStore<Settings>({
-  serverUrl: '',
+  serverUrl: DEFAULT_SERVER_URL,
   deviceKey: '',
   deviceName: 'Tablet',
   deviceId: '',
@@ -18,6 +22,7 @@ export async function loadSettings(): Promise<void> {
   // Ajuste retirado: la tarjeta dura 2 s fijos. Se descarta el valor guardado (p. ej. 4).
   delete saved.cardSeconds;
   const settings: Settings = { ...settingsStore.get(), ...saved };
+  if (!settings.serverUrl) settings.serverUrl = DEFAULT_SERVER_URL;
   if (!settings.deviceId) {
     settings.deviceId = randomUUID();
     await AsyncStorage.setItem(KEY, JSON.stringify(settings));

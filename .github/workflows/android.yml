@@ -1,0 +1,48 @@
+name: Android APK
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      EXPO_PUBLIC_SERVER_URL: https://cinap.christianferrer.cl
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: "1.4"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+      - run: bun install --frozen-lockfile
+      - run: bunx tsc --noEmit
+      - run: bun run test
+      - name: Versión desde la etiqueta
+        run: |
+          node -e 'const fs=require("fs"),a=JSON.parse(fs.readFileSync("app.json"));a.expo.version=process.argv[1];a.expo.android.versionCode=Number(process.argv[2]);fs.writeFileSync("app.json",JSON.stringify(a,null,2))' "${GITHUB_REF_NAME#v}" "$GITHUB_RUN_NUMBER"
+      - run: bunx expo prebuild --platform android --no-install
+      - run: ./gradlew assembleRelease --no-daemon
+        working-directory: mobile/android
+      - name: Publicar release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          apk="autocheckin-uct-$GITHUB_REF_NAME.apk"
+          cp android/app/build/outputs/apk/release/app-release.apk "$apk"
+          gh release create "$GITHUB_REF_NAME" "$apk" --title "Auto check-in UCT $GITHUB_REF_NAME" \
+            --notes "APK para Android. Servidor por defecto: $EXPO_PUBLIC_SERVER_URL. La clave del dispositivo se ingresa en Ajustes."

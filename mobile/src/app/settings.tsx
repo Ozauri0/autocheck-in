@@ -5,7 +5,7 @@ import { Button, colors, Credits, styles as ui } from '../components/ui';
 import { getDeviceEvents, getHealth } from '../lib/api';
 import { syncNow } from '../lib/autosync';
 import { refreshEvents } from '../lib/events';
-import { saveSettings, settingsStore } from '../lib/settings';
+import { DEFAULT_SERVER_URL, saveSettings, settingsStore } from '../lib/settings';
 
 function Field({ label, ...props }: { label: string } & TextInputProps) {
   return (
@@ -72,7 +72,7 @@ export default function SettingsScreen() {
     >
       <Field
         label="URL del servidor"
-        placeholder="http://192.168.1.10:8080"
+        placeholder={DEFAULT_SERVER_URL}
         keyboardType="url"
         value={serverUrl}
         onChangeText={setServerUrl}

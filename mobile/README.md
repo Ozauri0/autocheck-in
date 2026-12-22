@@ -31,7 +31,7 @@ bunx expo run:android --variant release
 
 | Ajuste | Ejemplo |
 |---|---|
-| URL del servidor | `http://192.168.1.10:8080` (sin `/api/v1`) |
+| URL del servidor | Viene puesta: `https://cinap.christianferrer.cl` (sin `/api/v1`) |
 | Clave del dispositivo | el valor de `DEVICE_API_KEY` del backend |
 | Nombre del dispositivo | `Tablet Sala 1` |
 | Cámara por defecto | frontal |
@@ -56,3 +56,13 @@ bunx tsc --noEmit && bun run test && bunx expo export --platform android
 ```
 
 Nota: `xlsx` es la versión 0.18.5 del registro npm, que tiene avisos de seguridad al *leer* archivos manipulados; la app solo lee los Excel que ella misma escribe.
+
+## Publicar un APK
+
+GitHub Actions (`.github/workflows/android.yml`) compila el APK y lo publica en Releases al subir una etiqueta `v*`:
+
+```sh
+git tag v1.0.1 && git push origin v1.0.1
+```
+
+La clave del dispositivo no va en el APK: se ingresa en Ajustes. El APK se firma con la clave de depuración de la plantilla de Expo (sirve para instalarlo a mano, no para Google Play).

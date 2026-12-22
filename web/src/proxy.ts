@@ -5,7 +5,13 @@ import { ROLE_COOKIE, SESSION_COOKIE } from "@/lib/session-cookie";
 const HELPER_PATHS = ["/escanear", "/api/scan", "/api/auth/expired"];
 
 export function proxy(request: NextRequest) {
-  const { pathname } = request.nextUrl;
+  const { pathname, search } = request.nextUrl;
+  // App Android: llega al backend por el mismo dominio. La API valida la clave del dispositivo.
+  // Solo se expone lo que la app usa, nunca el resto de /api/v1.
+  if (pathname === "/api/v1/health" || pathname.startsWith("/api/v1/device/")) {
+    const api = process.env.API_URL ?? "http://localhost:8080";
+    return NextResponse.rewrite(new URL(pathname + search, api));
+  }
   // Las server actions validan la sesión y el rol por sí mismas; un 307 aquí las rompería.
   if (request.headers.has("next-action")) return NextResponse.next();
 
