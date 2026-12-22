@@ -1,0 +1,60 @@
+# Producción: sin puertos publicados; Nginx Proxy Manager llega por la red "red-internet".
+# Los nombres llevan prefijo porque esa red es compartida con otros proyectos.
+# Uso (en el servidor, desde deploy/):  docker compose -f docker-compose.prod.yml up -d --build
+name: autocheckin
+
+services:
+  autocheckin-mongo:
+    image: mongo:8
+    container_name: autocheckin-mongo
+    restart: always
+    volumes:
+      - mongo-data:/data/db
+    networks: [internal]
+    logging: &logging
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+
+  autocheckin-api:
+    build: ../backend
+    container_name: autocheckin-api # una sola instancia: el control de duplicados usa un lock en memoria
+    restart: always
+    environment:
+      PORT: "8080"
+      MONGO_URI: mongodb://autocheckin-mongo:27017
+      MONGO_DB: autocheckin
+      JWT_SECRET: ${JWT_SECRET:?falta JWT_SECRET}
+      DEVICE_API_KEY: ${DEVICE_API_KEY:?falta DEVICE_API_KEY}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:?falta ADMIN_EMAIL}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?falta ADMIN_PASSWORD}
+      CORS_ORIGINS: https://${APP_HOST:?falta APP_HOST}
+      TZ_NAME: America/Santiago
+    depends_on:
+      autocheckin-mongo:
+        condition: service_healthy
+    networks: [internal, red-internet]
+    logging: *logging
+
+  autocheckin-web:
+    build: ../web
+    container_name: autocheckin-web
+    restart: always
+    environment:
+      API_URL: http://autocheckin-api:8080
+      COOKIE_SECURE: "true"
+    depends_on: [autocheckin-api]
+    networks: [red-internet]
+    logging: *logging
+
+volumes:
+  mongo-data:
+
+networks:
+  internal:
+  red-internet:
+    external: true
